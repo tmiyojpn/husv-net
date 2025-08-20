@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>卒部者名簿</title>
+    <style>
+        body {
+            font-family: 'Hiragino Kaku Gothic Pro', 'ヒラギノ角ゴ Pro W3', 'Meiryo', 'メイリオ', sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f5f5f5;
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background-color: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            border-bottom: 3px solid #4a90e2;
+            padding-bottom: 10px;
+        }
+        
+        .file-status {
+            background-color: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            text-align: center;
+            font-size: 0.9em;
+            color: #666;
+        }
+        
+        .setup-info {
+            background-color: #e8f4f8;
+            border: 1px solid #bee5eb;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-size: 0.9em;
+        }
+        
+        .setup-info h3 {
+            margin-top: 0;
+            color: #0c5460;
+        }
+        
+        .setup-steps ul {
+            padding-left: 20px;
+        }
+        
+        .setup-steps li {
+            margin-bottom: 5px;
+        }
+        
+        .setup-steps code {
+            background-color: #f8f9fa;
+            padding: 2px 4px;
+            border-radius: 3px;
+            font-family: monospace;
+        }
+        
+        .loading {
+            text-align: center;
+            color: #666;
+            padding: 20px;
+            display: none;
+        }
+        
+        .error {
+            background-color: #ffe6e6;
+            color: #d63031;
+            padding: 15px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+            display: none;
+        }
+        
+        .year-section {
+            margin-bottom: 25px;
+            border-left: 4px solid #4a90e2;
+            padding-left: 15px;
+        }
+        
+        .year-header {
+            font-size: 1.3em;
+            font-weight: bold;
+            color: #4a90e2;
+            margin-bottom: 10px;
+            background-color: #f8f9fa;
+            padding: 8px 12px;
+            border-radius: 4px;
+        }
+        
+        .graduate-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 10px;
+            margin-left: 10px;
+        }
+        
+        .graduate-item {
+            background-color: #fdfdfd;
+            padding: 8px 12px;
+            border: 1px solid #e0e0e0;
+            border-radius: 4px;
+            transition: background-color 0.2s;
+        }
+        
+        .graduate-item:hover {
+            background-color: #f0f7ff;
+        }
+        
+        .name {
+            font-weight: bold;
+            color: #333;
+        }
+        
+        .department {
+            color: #666;
+            font-size: 0.9em;
+            margin-left: 10px;
+        }
+        
+        .search-container {
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        
+        #searchInput {
+            padding: 10px;
+            font-size: 16px;
+            border: 2px solid #ddd;
+            border-radius: 4px;
+            width: 300px;
+            max-width: 100%;
+        }
+        
+        #searchInput:focus {
+            outline: none;
+            border-color: #4a90e2;
+        }
+        
+        .stats {
+            background-color: #f8f9fa;
+            padding: 15px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+            text-align: center;
+            color: #666;
+        }
+        
+        .data-section {
+            display: none;
+        }
+        
+        .csv-format-info {
+            background-color: #e8f4f8;
+            border: 1px solid #bee5eb;
+            padding: 15px;
+            border-radius: 4px;
+            margin-top: 10px;
+            font-size: 0.9em;
+            display: none;
+        }
+        
+        @media (max-width: 768px) {
+            .graduate-list {
+                grid-template-columns: 1fr;
+            }
+            
+            .container {
+                padding: 15px;
+            }
+            
+            h1 {
+                font-size: 2em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>卒部者名簿</h1>
+        
+        <div class="file-status" id="fileStatus">
+            Googleスプレッドシートからデータを読み込み中...
+        </div>
+        
+        <div class="setup-info" id="setupInfo" style="display: none;">
+            <h3>🔧 Google スプレッドシート連携の設定方法</h3>
+            <div class="setup-steps">
+                <p><strong>1. スプレッドシートを公開する</strong></p>
+                <ul>
+                    <li>Google スプレッドシートを開く</li>
+                    <li>「共有」ボタンをクリック</li>
+                    <li>「リンクを知っている全員」に変更</li>
+                    <li>「完了」をクリック</li>
+                </ul>
+                
+                <p><strong>2. スプレッドシートIDをコピーする</strong></p>
+                <ul>
+                    <li>スプレッドシートのURLから「/d/」と「/edit」の間の文字列をコピー</li>
+                    <li>例: <code>https://docs.google.com/spreadsheets/d/<strong>1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms</strong>/edit</code></li>
+                </ul>
+                
+                <p><strong>3. HTMLファイルを編集する</strong></p>
+                <ul>
+                    <li><code>DATA_SOURCE = 'sheets'</code> に変更</li>
+                    <li><code>YOUR_SHEET_ID</code> を実際のIDに置き換え</li>
+                    <li>正しいURL形式: <code>https://docs.google.com/spreadsheets/d/YOUR_SHEET_ID/export?format=csv&gid=0</code></li>
+                </ul>
+                
+                <p><strong>4. URLテスト方法</strong></p>
+                <ul>
+                    <li>作成したURLを直接ブラウザのアドレスバーに入力</li>
+                    <li>CSVファイルがダウンロードされればURL正常</li>
+                    <li>エラーまたは権限不足の場合は公開設定を確認</li>
+                </ul>
+                
+                <p><strong>4. スプレッドシートの形式</strong></p>
+                <ul>
+                    <li>A列: 年度（例: 2025）</li>
+                    <li>B列: 名前（例: 山田太郎）</li>
+                    <li>C列: 学部学科（例: 工 機械知能）</li>
+                </ul>
+            </div>
+            <button onclick="toggleSetupInfo()" style="margin-top: 10px; padding: 8px 16px; background-color: #4a90e2; color: white; border: none; border-radius: 4px; cursor: pointer;">
+                設定を非表示
+            </button>
+        </div>
+        
+        <div class="loading" id="loading">
+            データを読み込み中...
+        </div>
+        
+        <div class="error" id="error"></div>
+        
+        <div class="data-section" id="dataSection">
+            <div class="search-container">
+                <input type="text" id="searchInput" placeholder="名前で検索..." onkeyup="searchGraduates()">
+            </div>
+            
+            <div class="stats" id="stats">
+                総数: <span id="totalCount">0</span>名 | 表示中: <span id="visibleCount">0</span>名
+            </div>
+            
+            <div id="graduateData"></div>
+        </div>
+    </div>
+
+    <script>
+        let graduatesData = [];
+        
+        // 設定: Googleスプレッドシート
+        const GOOGLE_SHEETS_ID = '1jQRwfSue_OYe53BCxyJSv5EJY_Zzh-w0u1sy5L8EQnU';
+        const GOOGLE_SHEETS_URL = `https://docs.google.com/spreadsheets/d/${GOOGLE_SHEETS_ID}/export?format=csv&gid=2050238617`;
+
+        // ページ読み込み時にGoogleスプレッドシートからデータを読み込み
+        window.onload = function() {
+            loadDataFromGoogleSheets(GOOGLE_SHEETS_URL);
+        };
+
+        // Googleスプレッドシートからデータを読み込む関数
+        function loadDataFromGoogleSheets(url) {
+            const loading = document.getElementById('loading');
+            const error = document.getElementById('error');
+            const dataSection = document.getElementById('dataSection');
+            const fileStatus = document.getElementById('fileStatus');
+            
+            loading.style.display = 'block';
+            error.style.display = 'none';
+            dataSection.style.display = 'none';
+            fileStatus.style.display = 'block';
+            fileStatus.textContent = 'Googleスプレッドシートからデータを読み込み中...';
+            
+            fetch(url)
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error(`スプレッドシートにアクセスできません: ${response.status}`);
+                    }
+                    return response.text();
+                })
+                .then(csvData => {
+                    // UTF-8 BOMを除去
+                    if (csvData.charCodeAt(0) === 0xFEFF) {
+                        csvData = csvData.slice(1);
+                    }
+                    
+                    parseCSVData(csvData);
+                    loading.style.display = 'none';
+                    fileStatus.style.display = 'none';
+                    dataSection.style.display = 'block';
+                })
+                .catch(err => {
+                    const errorMsg = `Googleスプレッドシートの読み込みに失敗しました: ${err.message}`;
+                    showError(errorMsg + '\n\n確認事項:\n1. スプレッドシートが「リンクを知っている全員」に公開されているか\n2. URLが正しいか');
+                    loading.style.display = 'none';
+                    fileStatus.style.display = 'none';
+                    updateFileStatus(`✗ ${errorMsg}`, 'error');
+                });
+        }
+
+        // ファイル状態を更新する関数
+        function updateFileStatus(message, type) {
+            const fileStatus = document.getElementById('fileStatus');
+            fileStatus.textContent = message;
+            fileStatus.style.display = 'block';
+            
+            if (type === 'success') {
+                fileStatus.style.backgroundColor = '#d4edda';
+                fileStatus.style.color = '#155724';
+                fileStatus.style.border = '1px solid #c3e6cb';
+            } else if (type === 'error') {
+                fileStatus.style.backgroundColor = '#f8d7da';
+                fileStatus.style.color = '#721c24';
+                fileStatus.style.border = '1px solid #f5c6cb';
+            }
+        }
+
+        // CSVファイルを読み込む関数
+        function loadCSVFile(file) {
+            const loading = document.getElementById('loading');
+            const error = document.getElementById('error');
+            const dataSection = document.getElementById('dataSection');
+            
+            // 表示状態をリセット
+            loading.style.display = 'block';
+            error.style.display = 'none';
+            dataSection.style.display = 'none';
+            
+            const reader = new FileReader();
+            
+            reader.onload = function(e) {
+                try {
+                    const csvData = e.target.result;
+                    parseCSVData(csvData);
+                    loading.style.display = 'none';
+                    dataSection.style.display = 'block';
+                } catch (err) {
+                    showError('CSVファイルの読み込みに失敗しました: ' + err.message);
+                    loading.style.display = 'none';
+                }
+            };
+            
+            reader.onerror = function() {
+                showError('ファイルの読み込みに失敗しました。');
+                loading.style.display = 'none';
+            };
+            
+            reader.readAsText(file, 'UTF-8');
+        }
+
+        // CSVデータを解析する関数
+        function parseCSVData(csvData) {
+            const lines = csvData.split('\n');
+            graduatesData = [];
+            
+            lines.forEach((line, index) => {
+                line = line.trim();
+                if (line) {
+                    // CSVの行を解析（ダブルクォート対応）
+                    const columns = parseCSVLine(line);
+                    
+                    if (columns.length >= 2) {
+                        const graduate = {
+                            year: columns[0] || '',
+                            name: columns[1] || '',
+                            department: columns[2] || ''
+                        };
+                        
+                        graduatesData.push(graduate);
+                    }
+                }
+            });
+            
+            if (graduatesData.length === 0) {
+                showError('有効なデータが見つかりませんでした。CSV形式を確認してください。');
+                return;
+            }
+            
+            renderGraduatesData();
+        }
+
+        // CSV行を正確に解析する関数（ダブルクォート対応）
+        function parseCSVLine(line) {
+            const result = [];
+            let current = '';
+            let inQuotes = false;
+            let i = 0;
+            
+            while (i < line.length) {
+                const char = line[i];
+                const nextChar = line[i + 1];
+                
+                if (char === '"') {
+                    if (inQuotes && nextChar === '"') {
+                        // エスケープされたダブルクォート（""）
+                        current += '"';
+                        i += 2;
+                    } else {
+                        // クォートの開始または終了
+                        inQuotes = !inQuotes;
+                        i++;
+                    }
+                } else if (char === ',' && !inQuotes) {
+                    // フィールドの区切り
+                    result.push(current.trim());
+                    current = '';
+                    i++;
+                } else {
+                    current += char;
+                    i++;
+                }
+            }
+            
+            // 最後のフィールドを追加
+            result.push(current.trim());
+            
+            return result;
+        }
+
+        // データを画面に表示する関数
+        function renderGraduatesData() {
+            const graduateDataDiv = document.getElementById('graduateData');
+            graduateDataDiv.innerHTML = '';
+            
+            // 年度でグループ化
+            const groupedByYear = {};
+            graduatesData.forEach(graduate => {
+                const year = graduate.year;
+                if (!groupedByYear[year]) {
+                    groupedByYear[year] = [];
+                }
+                groupedByYear[year].push(graduate);
+            });
+            
+            // 年度順にソート
+            const sortedYears = Object.keys(groupedByYear).sort((a, b) => {
+                const yearA = parseInt(a) || 0;
+                const yearB = parseInt(b) || 0;
+                return yearA - yearB;
+            });
+            
+            // 各年度のセクションを作成
+            sortedYears.forEach(year => {
+                const yearSection = document.createElement('div');
+                yearSection.className = 'year-section';
+                
+                const yearHeader = document.createElement('div');
+                yearHeader.className = 'year-header';
+                yearHeader.textContent = year + '年';
+                
+                const graduateList = document.createElement('div');
+                graduateList.className = 'graduate-list';
+                
+                groupedByYear[year].forEach(graduate => {
+                    const graduateItem = document.createElement('div');
+                    graduateItem.className = 'graduate-item';
+                    
+                    const nameSpan = document.createElement('span');
+                    nameSpan.className = 'name';
+                    nameSpan.textContent = graduate.name;
+                    
+                    const departmentSpan = document.createElement('span');
+                    departmentSpan.className = 'department';
+                    departmentSpan.textContent = graduate.department;
+                    
+                    graduateItem.appendChild(nameSpan);
+                    graduateItem.appendChild(departmentSpan);
+                    graduateList.appendChild(graduateItem);
+                });
+                
+                yearSection.appendChild(yearHeader);
+                yearSection.appendChild(graduateList);
+                graduateDataDiv.appendChild(yearSection);
+            });
+            
+            updateStats();
+        }
+
+        // エラーメッセージを表示する関数
+        function showError(message) {
+            const error = document.getElementById('error');
+            error.textContent = message;
+            error.style.display = 'block';
+        }
+
+        // 統計を更新する関数
+        function updateStats() {
+            const allItems = document.querySelectorAll('.graduate-item');
+            const visibleItems = document.querySelectorAll('.graduate-item:not([style*="display: none"])');
+            
+            document.getElementById('totalCount').textContent = allItems.length;
+            document.getElementById('visibleCount').textContent = visibleItems.length;
+        }
+
+        // 検索機能
+        function searchGraduates() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const graduateItems = document.querySelectorAll('.graduate-item');
+            const yearSections = document.querySelectorAll('.year-section');
+
+            graduateItems.forEach(item => {
+                const name = item.querySelector('.name').textContent.toLowerCase();
+                const department = item.querySelector('.department').textContent.toLowerCase();
+                
+                if (name.includes(searchTerm) || department.includes(searchTerm)) {
+                    item.style.display = 'block';
+                } else {
+                    item.style.display = 'none';
+                }
+            });
+
+            // 年度セクションの表示/非表示を制御
+            yearSections.forEach(section => {
+                const visibleItems = section.querySelectorAll('.graduate-item:not([style*="display: none"])');
+                if (visibleItems.length > 0) {
+                    section.style.display = 'block';
+                } else {
+                    section.style.display = 'none';
+                }
+            });
+
+            updateStats();
+        }
+
+        // URLからCSVファイルを読み込む関数（同じディレクトリのファイル用）
+        function loadCSVFromURL(filename) {
+            const loading = document.getElementById('loading');
+            const error = document.getElementById('error');
+            const dataSection = document.getElementById('dataSection');
+            const fileStatus = document.getElementById('fileStatus');
+            
+            loading.style.display = 'block';
+            error.style.display = 'none';
+            dataSection.style.display = 'none';
+            fileStatus.style.display = 'block';
+            
+            fetch(filename)
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error(`ファイルが見つかりません: ${filename}`);
+                    }
+                    return response.arrayBuffer();
+                })
+                .then(buffer => {
+                    // UTF-8として読み込み、BOMがあれば除去
+                    const decoder = new TextDecoder('utf-8');
+                    let csvData = decoder.decode(buffer);
+                    
+                    // UTF-8 BOMを除去
+                    if (csvData.charCodeAt(0) === 0xFEFF) {
+                        csvData = csvData.slice(1);
+                    }
+                    
+                    parseCSVData(csvData);
+                    loading.style.display = 'none';
+                    fileStatus.style.display = 'none';
+                    dataSection.style.display = 'block';
+                    updateFileStatus(`✓ CSVファイル「${filename}」を正常に読み込みました（UTF-8）`, 'success');
+                })
+                .catch(err => {
+                    const errorMsg = `CSVファイルの読み込みに失敗しました: ${err.message}`;
+                    showError(errorMsg);
+                    loading.style.display = 'none';
+                    fileStatus.style.display = 'none';
+                    updateFileStatus(`✗ ${errorMsg}`, 'error');
+                });
+        }
+
+        // ファイル状態を更新する関数
+        function updateFileStatus(message, type) {
+            const fileStatus = document.getElementById('fileStatus');
+            fileStatus.textContent = message;
+            fileStatus.style.display = 'block';
+            
+            if (type === 'success') {
+                fileStatus.style.backgroundColor = '#d4edda';
+                fileStatus.style.color = '#155724';
+                fileStatus.style.border = '1px solid #c3e6cb';
+            } else if (type === 'error') {
+                fileStatus.style.backgroundColor = '#f8d7da';
+                fileStatus.style.color = '#721c24';
+                fileStatus.style.border = '1px solid #f5c6cb';
+            }
+        }
+    </script>
+</body>
+</html>
